@@ -77,11 +77,10 @@ void compute_metrics(const DataParams& data_params, Workspace* workspace, double
                              data_params.feature_count, workspace->device_weights, 1, &zero,
                              workspace->device_metric_margins, 1));
     // Transform and reduce per-sample losses and correct predictions with CUB.
-    cuda_accumulate_metrics(workspace->compute_stream, workspace->device_metric_margins,
-                            workspace->device_labels, data_params.sample_count,
-                            workspace->device_metric_reduction_workspace,
-                            workspace->metric_reduction_workspace_size,
-                            workspace->device_metric_sums);
+    cuda_accumulate_metrics(
+        workspace->compute_stream, workspace->device_metric_margins, workspace->device_labels,
+        data_params.sample_count, workspace->device_metric_reduction_workspace,
+        workspace->metric_reduction_workspace_size, workspace->device_metric_sums);
 
     MetricSums metric_sums{};
     check_cuda(cudaMemcpyAsync(&metric_sums, workspace->device_metric_sums, sizeof(metric_sums),
@@ -96,8 +95,8 @@ void compute_metrics(const DataParams& data_params, Workspace* workspace, double
 void write_weights(const DataParams& data_params, Workspace* workspace,
                    const std::string& output_path) {
     std::vector<float> weights(data_params.feature_count);
-    check_cuda(cudaMemcpy(weights.data(), workspace->device_weights,
-                          weights.size() * sizeof(float), cudaMemcpyDeviceToHost));
+    check_cuda(cudaMemcpy(weights.data(), workspace->device_weights, weights.size() * sizeof(float),
+                          cudaMemcpyDeviceToHost));
     std::ofstream output(output_path, std::ios::binary);
     output.write(reinterpret_cast<const char*>(weights.data()),
                  static_cast<std::streamsize>(weights.size() * sizeof(float)));
@@ -109,8 +108,8 @@ void write_weights(const DataParams& data_params, Workspace* workspace,
 void save_training_checkpoint(const DataParams& data_params, const RunParams& run_params,
                               Workspace* workspace, int completed_iterations,
                               float cumulative_training_time_ms) {
-    const std::string checkpoint_path = run_params.checkpoint_prefix + "_iter" +
-                                        std::to_string(completed_iterations) + ".bin";
+    const std::string checkpoint_path =
+        run_params.checkpoint_prefix + "_iter" + std::to_string(completed_iterations) + ".bin";
     write_weights(data_params, workspace, checkpoint_path);
     std::cout << "checkpoint: iteration=" << completed_iterations
               << " training_ms=" << cumulative_training_time_ms
@@ -131,7 +130,8 @@ void launch_recurrence(const RunParams& run_params, Workspace* workspace, int wi
     const auto& slot = workspace->sampled_batch_slots[workspace->current_slot_index];
     if (run_params.gram_kernel == GramKernel::factor) {
         cuda_factor_recurrence(workspace->compute_stream, slot.device_sampled_features,
-                               workspace->device_base_residuals, workspace->device_block_margins_or_residuals,
+                               workspace->device_base_residuals,
+                               workspace->device_block_margins_or_residuals,
                                workspace->device_factor_prefix, batch_size, run_params.s, width,
                                learning_rate_per_sample, workspace->device_recurrence_stats);
         return;
@@ -147,11 +147,11 @@ void launch_recurrence(const RunParams& run_params, Workspace* workspace, int wi
     // Reference only Gram blocks G_ij with j < i; diagonal and upper blocks are ignored.
     for (int minibatch_index = 1; minibatch_index < run_params.s; ++minibatch_index) {
         const int preceding_sample_count = minibatch_index * batch_size;
-        check_cublas(cublasSgemv(
-            workspace->cublas_handle, CUBLAS_OP_N, batch_size, preceding_sample_count,
-            &learning_rate_per_sample, gram + preceding_sample_count, sample_count,
-            workspace->device_base_residuals, 1, &one,
-            workspace->device_block_margins_or_residuals + preceding_sample_count, 1));
+        check_cublas(
+            cublasSgemv(workspace->cublas_handle, CUBLAS_OP_N, batch_size, preceding_sample_count,
+                        &learning_rate_per_sample, gram + preceding_sample_count, sample_count,
+                        workspace->device_base_residuals, 1, &one,
+                        workspace->device_block_margins_or_residuals + preceding_sample_count, 1));
     }
     // Convert corrected margins to residuals and accumulate controller statistics.
     cuda_corrected_sigmoid_and_accumulate(
@@ -161,7 +161,8 @@ void launch_recurrence(const RunParams& run_params, Workspace* workspace, int wi
 }
 
 // Find the captured recurrence executable for a double-buffer slot.
-cudaGraphExec_t recurrence_graph_for(const Workspace* workspace, std::size_t slot_index, int width) {
+cudaGraphExec_t recurrence_graph_for(const Workspace* workspace, std::size_t slot_index,
+                                     int width) {
     const auto graph =
         std::find_if(workspace->recurrence_graphs.begin(), workspace->recurrence_graphs.end(),
                      [slot_index, width](const RecurrenceGraph& candidate) {
@@ -190,7 +191,8 @@ void prepare_recurrence_graphs(const RunParams& run_params, Workspace* workspace
             check_cuda(cudaStreamBeginCapture(workspace->compute_stream,
                                               cudaStreamCaptureModeThreadLocal));
             launch_recurrence(run_params, workspace, width);
-            check_cuda(cudaStreamEndCapture(workspace->compute_stream, recurrence_graph.graph.put()));
+            check_cuda(
+                cudaStreamEndCapture(workspace->compute_stream, recurrence_graph.graph.put()));
             check_cuda(
                 cudaGraphInstantiate(recurrence_graph.executable.put(), recurrence_graph.graph, 0));
             workspace->recurrence_graphs.push_back(std::move(recurrence_graph));
@@ -200,7 +202,7 @@ void prepare_recurrence_graphs(const RunParams& run_params, Workspace* workspace
         } else if (run_params.fixed_sampled_feature_count) {
             capture(static_cast<int>(run_params.fixed_sampled_feature_count));
         } else {
-            for (int width = minimum_sampled_feature_count;
+            for (int width = static_cast<int>(run_params.adaptive_min_sampled_feature_count);
                  width <= static_cast<int>(workspace->leverage_sketch.size()); width *= 2)
                 capture(width);
         }
@@ -210,7 +212,8 @@ void prepare_recurrence_graphs(const RunParams& run_params, Workspace* workspace
 
 // Compute base margins and replay the captured recurrence for the current block.
 void enter_recurrence(const DataParams& data_params, const RunParams& run_params,
-                      Workspace* workspace, float* device_signed_batch, int active_width, int valid_rows) {
+                      Workspace* workspace, float* device_signed_batch, int active_width,
+                      int valid_rows) {
     constexpr float alpha{1};
     constexpr float beta{0};
 
@@ -223,14 +226,16 @@ void enter_recurrence(const DataParams& data_params, const RunParams& run_params
                                  workspace->device_block_margins_or_residuals, 1));
     }
 
-    cuda_mask_padded_margins(workspace->compute_stream, workspace->device_block_margins_or_residuals,
-                             valid_rows, run_params.samples_per_iteration);
+    cuda_mask_padded_margins(workspace->compute_stream,
+                             workspace->device_block_margins_or_residuals, valid_rows,
+                             run_params.samples_per_iteration);
     {
         nvtx3::scoped_range recurrence_range{"recurrence graph"};
         // Explicit Grams share a graph across widths. Packed factors use width as their stride.
         const int width = run_params.gram_kernel == GramKernel::factor ? active_width : 0;
-        check_cuda(cudaGraphLaunch(recurrence_graph_for(workspace, workspace->current_slot_index, width),
-                                   workspace->compute_stream));
+        check_cuda(
+            cudaGraphLaunch(recurrence_graph_for(workspace, workspace->current_slot_index, width),
+                            workspace->compute_stream));
     }
 }
 
@@ -245,8 +250,7 @@ void train_sequential(const DataParams& data_params, const RunParams& run_params
     float cumulative_training_time_ms = 0.0f;
 
     nvtx3::scoped_range training_loop_range{"sequential training loop"};
-    for (int iteration_index = 0; iteration_index < run_params.iteration_count;
-         ++iteration_index) {
+    for (int iteration_index = 0; iteration_index < run_params.iteration_count; ++iteration_index) {
         nvtx3::scoped_range iteration_range{"sequential SGD iteration"};
         const std::size_t batch_start_offset =
             (static_cast<std::size_t>(iteration_index) * run_params.batch_size) %
@@ -256,26 +260,24 @@ void train_sequential(const DataParams& data_params, const RunParams& run_params
 
         {
             nvtx3::scoped_range margin_range{"sequential margins"};
-            check_cublas(cublasSgemv(
-                workspace->cublas_handle, CUBLAS_OP_T, data_params.feature_count,
-                run_params.batch_size, &one, device_signed_batch, data_params.feature_count,
-                workspace->device_weights, 1, &zero,
-                workspace->device_block_margins_or_residuals, 1));
+            check_cublas(cublasSgemv(workspace->cublas_handle, CUBLAS_OP_T,
+                                     data_params.feature_count, run_params.batch_size, &one,
+                                     device_signed_batch, data_params.feature_count,
+                                     workspace->device_weights, 1, &zero,
+                                     workspace->device_block_margins_or_residuals, 1));
         }
         {
             nvtx3::scoped_range residual_range{"sequential residuals"};
-            cuda_sigmoid(workspace->compute_stream,
-                         workspace->device_block_margins_or_residuals,
-                         workspace->device_block_margins_or_residuals,
-                         run_params.batch_size);
+            cuda_sigmoid(workspace->compute_stream, workspace->device_block_margins_or_residuals,
+                         workspace->device_block_margins_or_residuals, run_params.batch_size);
         }
         {
             nvtx3::scoped_range update_range{"sequential model update"};
-            check_cublas(cublasSgemv(
-                workspace->cublas_handle, CUBLAS_OP_N, data_params.feature_count,
-                run_params.batch_size, &learning_rate_per_sample, device_signed_batch,
-                data_params.feature_count, workspace->device_block_margins_or_residuals, 1,
-                &one, workspace->device_weights, 1));
+            check_cublas(
+                cublasSgemv(workspace->cublas_handle, CUBLAS_OP_N, data_params.feature_count,
+                            run_params.batch_size, &learning_rate_per_sample, device_signed_batch,
+                            data_params.feature_count, workspace->device_block_margins_or_residuals,
+                            1, &one, workspace->device_weights, 1));
         }
 
         const int completed_iterations = iteration_index + 1;
@@ -292,18 +294,14 @@ void train_sequential(const DataParams& data_params, const RunParams& run_params
         }
     }
     check_cuda(cudaDeviceSynchronize());
-    cumulative_training_time_ms +=
-        std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() -
-                                                 timed_segment_start)
-            .count();
+    cumulative_training_time_ms += std::chrono::duration<float, std::milli>(
+                                       std::chrono::steady_clock::now() - timed_segment_start)
+                                       .count();
     profile_stats->training_time_ms = cumulative_training_time_ms;
 
-    std::cout << "execution_mode: sequential_full_features"
-              << "\naverage_sampled_features: 0"
-              << "\nfinal_smoothed_correction_ratio: 0"
-              << "\ncontroller_updates: 0"
-              << "\nskipped_controller_stats: 0"
-              << "\nsampled_feature_histogram:\n";
+    std::cout << "execution_mode: sequential_full_features" << "\naverage_sampled_features: 0"
+              << "\nfinal_smoothed_correction_ratio: 0" << "\ncontroller_updates: 0"
+              << "\nskipped_controller_stats: 0" << "\nsampled_feature_histogram:\n";
 
     double objective = 0.0;
     double accuracy = 0.0;
@@ -327,7 +325,8 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
     // Form the signed design matrix in place because leverage preparation no longer needs A.
     {
         nvtx3::scoped_range signed_features_range{"form signed features"};
-        // cuBLAS views row-major samples as columns, so right-side DGMM applies one label per sample.
+        // cuBLAS views row-major samples as columns, so right-side DGMM applies one label per
+        // sample.
         check_cublas(cublasSdgmm(
             workspace->cublas_handle, CUBLAS_SIDE_RIGHT,
             static_cast<int>(data_params.feature_count),
@@ -365,8 +364,7 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
     float smoothed_correction_ratio = 0.0f;
     bool has_smoothed_correction_ratio = false;
     std::size_t controller_sampled_feature_count = workspace->leverage_sketch.size(0);
-    const std::size_t maximum_controller_sampled_feature_count =
-        workspace->leverage_sketch.size();
+    const std::size_t maximum_controller_sampled_feature_count = workspace->leverage_sketch.size();
     std::size_t consecutive_low_ratio_updates = 0;
     std::vector<float> correction_ratio_history;
     if (run_params.trace_controller)
@@ -409,8 +407,7 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
         if (adaptive_controller) {
             nvtx3::scoped_range controller_range{"controller poll and update"};
             while (pending_stats_count > 0) {
-                auto& stats_slot =
-                    workspace->controller_stats_slots[oldest_stats_slot_index];
+                auto& stats_slot = workspace->controller_stats_slots[oldest_stats_slot_index];
                 const cudaError_t query_status = cudaEventQuery(stats_slot.copy_done);
                 if (query_status == cudaErrorNotReady) {
                     if (pending_stats_count < workspace->controller_stats_slots.size())
@@ -448,7 +445,7 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
                         if (consecutive_low_ratio_updates >= low_ratio_updates_before_decrease) {
                             const std::size_t decreased_sampled_feature_count =
                                 std::max(controller_sampled_feature_count / 2,
-                                         minimum_sampled_feature_count);
+                                         run_params.adaptive_min_sampled_feature_count);
                             width_changed =
                                 decreased_sampled_feature_count != controller_sampled_feature_count;
                             controller_sampled_feature_count = decreased_sampled_feature_count;
@@ -488,13 +485,16 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
                                        workspace->leverage_sketch.size(block_index + 1));
         }
 
-        const std::size_t active_sampled_feature_count = workspace->leverage_sketch.size(block_index);
+        const std::size_t active_sampled_feature_count =
+            workspace->leverage_sketch.size(block_index);
         sampled_feature_count_sum += active_sampled_feature_count;
         ++sampled_feature_count_histogram[active_sampled_feature_count];
-        const auto valid_rows = std::min<std::size_t>(run_params.samples_per_iteration,
-                                                      data_params.sample_count - current_batch_start_offset);
+        const auto valid_rows =
+            std::min<std::size_t>(run_params.samples_per_iteration,
+                                  data_params.sample_count - current_batch_start_offset);
         enter_recurrence(data_params, run_params, workspace, device_signed_batch,
-                         static_cast<int>(active_sampled_feature_count), static_cast<int>(valid_rows));
+                         static_cast<int>(active_sampled_feature_count),
+                         static_cast<int>(valid_rows));
 
         // Record when recurrence finishes reading this buffer so prefetch can safely reuse it.
         check_cuda(cudaEventRecord(current_batch_slot.compute_done, workspace->compute_stream));
@@ -518,9 +518,9 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
                 nvtx3::scoped_range statistics_copy_range{"controller statistics copy"};
                 auto& stats_slot = workspace->controller_stats_slots[next_stats_slot_index];
                 stats_slot.sampled_feature_count = active_sampled_feature_count;
-                check_cuda(cudaMemcpyAsync(stats_slot.host_stats, workspace->device_recurrence_stats,
-                                           sizeof(RecurrenceStats), cudaMemcpyDeviceToHost,
-                                           workspace->compute_stream));
+                check_cuda(cudaMemcpyAsync(
+                    stats_slot.host_stats, workspace->device_recurrence_stats,
+                    sizeof(RecurrenceStats), cudaMemcpyDeviceToHost, workspace->compute_stream));
                 check_cuda(cudaEventRecord(stats_slot.copy_done, workspace->compute_stream));
                 next_stats_slot_index =
                     (next_stats_slot_index + 1) % workspace->controller_stats_slots.size();
@@ -568,10 +568,9 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
         }
     }
     check_cuda(cudaDeviceSynchronize());
-    cumulative_training_time_ms +=
-        std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() -
-                                                 timed_segment_start)
-            .count();
+    cumulative_training_time_ms += std::chrono::duration<float, std::milli>(
+                                       std::chrono::steady_clock::now() - timed_segment_start)
+                                       .count();
     profile_stats->training_time_ms = cumulative_training_time_ms;
 
     const double average_sampled_feature_count =
@@ -606,25 +605,28 @@ void train(const DataParams& data_params, const RunParams& run_params, Workspace
 
 // Print the command-line interface and legacy positional syntax.
 void print_usage(const char* program) {
-    std::cout << "Usage: " << program << " [options]\n"
-              << "  --batch-size N       samples per minibatch (default 16)\n"
-              << "  --s N                minibatches per block iteration (default 4)\n"
-              << "  --n-iters N          block iterations (default 100)\n"
-              << "  --dataset FILE       LIBSVM or shared-binary dataset (default w1a.txt)\n"
-              << "  --sampled-features N maximum leverage samples (default 512)\n"
-              << "  --gram-kernel MODE   apply Gram corrections with cublas (default), fused, or factor\n"
-              << "  --fixed-l N          hold leverage sample width constant (power of two, 2-512)\n"
-              << "  --leverage-rank N    randomized leverage basis rank (default 32)\n"
-              << "  --leverage-rows N    dataset rows used to prepare leverage scores (default 512)\n"
-              << "  --eta VALUE          learning rate (default 0.5)\n"
-              << "  --sketch-seed N      feature-sampling RNG seed (default 0)\n"
-              << "  --trace-controller   print per-block widths and correction ratios\n"
-              << "  --checkpoint-every N save weights every N block iterations\n"
-              << "  --checkpoint-prefix FILE prefix for iteration checkpoint files\n"
-              << "  --weights-out FILE   write the final float32 weights\n\n"
-              << "Legacy positional arguments remain supported:\n"
-              << "  batch_size s n_iters dataset leverage sampled_features eta "
-                 "[weights_out]\n";
+    std::cout
+        << "Usage: " << program << " [options]\n"
+        << "  --batch-size N       samples per minibatch (default 16)\n"
+        << "  --s N                minibatches per block iteration (default 4)\n"
+        << "  --n-iters N          block iterations (default 100)\n"
+        << "  --dataset FILE       LIBSVM or shared-binary dataset (default w1a.txt)\n"
+        << "  --sampled-features N maximum leverage samples (default 512)\n"
+        << "  --gram-kernel MODE   apply Gram corrections with cublas (default), fused, or factor\n"
+        << "  --fixed-l N          hold leverage sample width constant (power of two, 2-512)\n"
+        << "  --adaptive-min-l N   minimum adaptive width (power of two, default 2)\n"
+        << "  --adaptive-initial-l N initial adaptive width (power of two, default 64)\n"
+        << "  --leverage-rank N    randomized leverage basis rank (default 32)\n"
+        << "  --leverage-rows N    dataset rows used to prepare leverage scores (default 512)\n"
+        << "  --eta VALUE          learning rate (default 0.5)\n"
+        << "  --sketch-seed N      feature-sampling RNG seed (default 0)\n"
+        << "  --trace-controller   print per-block widths and correction ratios\n"
+        << "  --checkpoint-every N save weights every N block iterations\n"
+        << "  --checkpoint-prefix FILE prefix for iteration checkpoint files\n"
+        << "  --weights-out FILE   write the final float32 weights\n\n"
+        << "Legacy positional arguments remain supported:\n"
+        << "  batch_size s n_iters dataset leverage sampled_features eta "
+           "[weights_out]\n";
 }
 
 // Advance to and return the value following a named command-line option.
@@ -645,8 +647,8 @@ int run_main(int argc, char** argv) {
     int first_option = 1;
     if (argc > 1 && argv[1][0] != '-') {
         if ((argc != 8 && argc != 9) || std::string(argv[5]) != "leverage")
-            throw std::invalid_argument(
-                "Expected batch_size s n_iters dataset leverage sampled_features eta [weights_out]");
+            throw std::invalid_argument("Expected batch_size s n_iters dataset leverage "
+                                        "sampled_features eta [weights_out]");
         run_params.batch_size = std::max(1, std::stoi(argv[1]));
         run_params.s = std::max(1, std::stoi(argv[2]));
         run_params.iteration_count = std::max(1, std::stoi(argv[3]));
@@ -690,6 +692,12 @@ int run_main(int argc, char** argv) {
         } else if (option == "--fixed-l") {
             run_params.fixed_sampled_feature_count =
                 std::stoull(consume_option_value(argc, argv, argument_index, option));
+        } else if (option == "--adaptive-min-l") {
+            run_params.adaptive_min_sampled_feature_count =
+                std::stoull(consume_option_value(argc, argv, argument_index, option));
+        } else if (option == "--adaptive-initial-l") {
+            run_params.adaptive_initial_sampled_feature_count =
+                std::stoull(consume_option_value(argc, argv, argument_index, option));
         } else if (option == "--leverage-rank") {
             run_params.leverage_rank =
                 std::stoull(consume_option_value(argc, argv, argument_index, option));
@@ -708,8 +716,7 @@ int run_main(int argc, char** argv) {
             run_params.checkpoint_interval =
                 std::max(1, std::stoi(consume_option_value(argc, argv, argument_index, option)));
         } else if (option == "--checkpoint-prefix") {
-            run_params.checkpoint_prefix =
-                consume_option_value(argc, argv, argument_index, option);
+            run_params.checkpoint_prefix = consume_option_value(argc, argv, argument_index, option);
         } else if (option == "--weights-out") {
             weights_output_path = consume_option_value(argc, argv, argument_index, option);
         } else {
@@ -718,15 +725,25 @@ int run_main(int argc, char** argv) {
     }
 
     const std::size_t maximum_l = run_params.requested_sampled_feature_count;
-    if (maximum_l < minimum_sampled_feature_count || maximum_l > 512 || (maximum_l & (maximum_l - 1)) != 0)
-        throw std::invalid_argument(
-            "--sampled-features must be a power of two from 2 through 512");
+    if (maximum_l < minimum_sampled_feature_count || maximum_l > 512 ||
+        (maximum_l & (maximum_l - 1)) != 0)
+        throw std::invalid_argument("--sampled-features must be a power of two from 2 through 512");
     const std::size_t fixed_l = run_params.fixed_sampled_feature_count;
-    if (fixed_l != 0 &&
-        (fixed_l < minimum_sampled_feature_count || fixed_l > 512 || (fixed_l & (fixed_l - 1)) != 0))
+    if (fixed_l != 0 && (fixed_l < minimum_sampled_feature_count || fixed_l > 512 ||
+                         (fixed_l & (fixed_l - 1)) != 0))
         throw std::invalid_argument("--fixed-l must be a power of two from 2 through 512");
     if (fixed_l > run_params.requested_sampled_feature_count)
         throw std::invalid_argument("--fixed-l cannot exceed --sampled-features");
+    const std::size_t adaptive_min_l = run_params.adaptive_min_sampled_feature_count;
+    if (adaptive_min_l < minimum_sampled_feature_count || adaptive_min_l > maximum_l ||
+        (adaptive_min_l & (adaptive_min_l - 1)) != 0)
+        throw std::invalid_argument(
+            "--adaptive-min-l must be a power of two from 2 through --sampled-features");
+    const std::size_t adaptive_initial_l = run_params.adaptive_initial_sampled_feature_count;
+    if (adaptive_initial_l < minimum_sampled_feature_count || adaptive_initial_l > 512 ||
+        (adaptive_initial_l & (adaptive_initial_l - 1)) != 0)
+        throw std::invalid_argument(
+            "--adaptive-initial-l must be a power of two from 2 through 512");
     if (run_params.leverage_rank == 0 || run_params.leverage_rank > 512)
         throw std::invalid_argument("--leverage-rank must be between 1 and 512");
     if (run_params.leverage_row_count < run_params.leverage_rank)
@@ -739,9 +756,13 @@ int run_main(int argc, char** argv) {
               << ", iteration_count: " << run_params.iteration_count
               << ", training_set: " << data_params.dataset_path << ", gram_mode: leverage"
               << ", requested_sampled_feature_count: " << run_params.requested_sampled_feature_count
-              << ", gram_kernel: " << (run_params.gram_kernel == GramKernel::factor ? "factor" :
-                                     run_params.gram_kernel == GramKernel::fused ? "fused" : "cublas")
+              << ", gram_kernel: "
+              << (run_params.gram_kernel == GramKernel::factor  ? "factor"
+                  : run_params.gram_kernel == GramKernel::fused ? "fused"
+                                                                : "cublas")
               << ", fixed_l: " << run_params.fixed_sampled_feature_count
+              << ", adaptive_min_l: " << run_params.adaptive_min_sampled_feature_count
+              << ", adaptive_initial_l: " << run_params.adaptive_initial_sampled_feature_count
               << ", leverage_rank: " << run_params.leverage_rank
               << ", leverage_rows: " << run_params.leverage_row_count
               << ", learning_rate: " << run_params.learning_rate
@@ -766,7 +787,8 @@ int run_main(int argc, char** argv) {
     const std::size_t extra_samples = (samples_per_iteration - remainder) % samples_per_iteration;
     data_params.padded_sample_count = data_params.sample_count + extra_samples;
 
-    if (static_cast<std::size_t>(run_params.samples_per_iteration) > data_params.padded_sample_count) {
+    if (static_cast<std::size_t>(run_params.samples_per_iteration) >
+        data_params.padded_sample_count) {
         std::cerr << "Error: batch_size * s must be <= padded_sample_count\n";
         return 1;
     }
@@ -775,16 +797,17 @@ int run_main(int argc, char** argv) {
     run_params.print_interval = 0;
 
     // Upload the dataset once so leverage preparation and training share the same allocation.
-    DeviceBuffer<float> device_features(data_params.padded_sample_count * data_params.feature_count);
+    DeviceBuffer<float> device_features(data_params.padded_sample_count *
+                                        data_params.feature_count);
     check_cuda(cudaMemcpy(device_features, host_features.data(),
                           data_params.sample_count * data_params.feature_count * sizeof(float),
                           cudaMemcpyHostToDevice));
     std::vector<float>{}.swap(host_features);
     dataset_load_lock.release();
     if (extra_samples != 0) {
-        check_cuda(cudaMemset(
-            device_features + data_params.sample_count * data_params.feature_count, 0,
-            extra_samples * data_params.feature_count * sizeof(float)));
+        check_cuda(
+            cudaMemset(device_features + data_params.sample_count * data_params.feature_count, 0,
+                       extra_samples * data_params.feature_count * sizeof(float)));
         check_cuda(cudaDeviceSynchronize());
     }
 
@@ -793,16 +816,15 @@ int run_main(int argc, char** argv) {
     if (run_params.s > 1) {
         const auto leverage_preparation_start = std::chrono::steady_clock::now();
         leverage_sketch = prepare_leverage_sketch(data_params, run_params, device_features);
-        leverage_preparation_ms =
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() -
-                                                      leverage_preparation_start)
-                .count();
+        leverage_preparation_ms = std::chrono::duration<double, std::milli>(
+                                      std::chrono::steady_clock::now() - leverage_preparation_start)
+                                      .count();
     }
     std::cout << "Leverage Preparation Time: " << leverage_preparation_ms << " ms\n";
-    std::cout << "effective_sampled_features: "
-              << (run_params.s == 1 ? 0 : leverage_sketch.size()) << '\n';
-    std::cout << "initial_sampled_features: "
-              << (run_params.s == 1 ? 0 : leverage_sketch.size(0)) << '\n';
+    std::cout << "effective_sampled_features: " << (run_params.s == 1 ? 0 : leverage_sketch.size())
+              << '\n';
+    std::cout << "initial_sampled_features: " << (run_params.s == 1 ? 0 : leverage_sketch.size(0))
+              << '\n';
     std::cout << "sampled_feature_controller: ";
     if (run_params.s == 1)
         std::cout << "disabled_sequential_bypass\n";

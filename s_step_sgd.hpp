@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cublas_v2.h>
-#include <curand.h>
 #include <cuda_runtime.h>
+#include <curand.h>
 
 #include <array>
 #include <cstddef>
@@ -397,6 +397,8 @@ struct ProfileStats {
 
 enum class GramKernel { cublas, fused, factor };
 
+inline constexpr std::size_t minimum_sampled_feature_count{2};
+
 struct RunParams {
     int batch_size{16};
     int s{4};
@@ -406,6 +408,8 @@ struct RunParams {
     float learning_rate{0.5f};
     std::size_t requested_sampled_feature_count{512};
     std::size_t fixed_sampled_feature_count{0};
+    std::size_t adaptive_min_sampled_feature_count{minimum_sampled_feature_count};
+    std::size_t adaptive_initial_sampled_feature_count{64};
     std::size_t leverage_rank{32};
     std::size_t leverage_row_count{512};
     float uniform_probability_mix{0.1f};
@@ -415,8 +419,6 @@ struct RunParams {
     int checkpoint_interval{0};
     std::string checkpoint_prefix{};
 };
-
-inline constexpr std::size_t minimum_sampled_feature_count{2};
 
 struct DataParams {
     std::string dataset_path{"w1a.txt"};
@@ -519,8 +521,7 @@ struct Workspace {
 
     // Allocate persistent GPU resources and configure cuBLAS for training.
     Workspace(const DataParams& data_params, const RunParams& run_params,
-              LeverageSketch initial_leverage_sketch,
-              DeviceBuffer<float> initial_device_features)
+              LeverageSketch initial_leverage_sketch, DeviceBuffer<float> initial_device_features)
         : device_signed_features(std::move(initial_device_features)),
           leverage_sketch(std::move(initial_leverage_sketch)),
           random_generator(static_cast<unsigned long long>(run_params.sketch_seed) + 2ULL) {
@@ -571,7 +572,8 @@ struct Workspace {
 
 // Compute one block's base margins and launch its sampled recurrence graph.
 void enter_recurrence(const DataParams& data_params, const RunParams& run_params,
-                      Workspace* workspace, float* device_signed_batch, int active_width, int valid_rows);
+                      Workspace* workspace, float* device_signed_batch, int active_width,
+                      int valid_rows);
 
 void cuda_mask_padded_margins(cudaStream_t stream, float* margins, int valid_rows, int block_rows);
 
@@ -581,7 +583,8 @@ void cuda_sigmoid(cudaStream_t stream, const float* signed_margins, float* resid
 // Form corrected residuals and reduce the statistics used by the width controller.
 void cuda_corrected_sigmoid_and_accumulate(cudaStream_t stream, const float* corrected_margins,
                                            const float* base_residuals, float* corrected_residuals,
-                                           std::size_t sample_count, RecurrenceStats* recurrence_stats);
+                                           std::size_t sample_count,
+                                           RecurrenceStats* recurrence_stats);
 // Apply the strict block-lower Gram to frozen residuals and overwrite margins with residuals.
 void cuda_fused_gram_recurrence(cudaStream_t stream, const float* gram, const float* base_residuals,
                                 float* margins, int sample_count, int batch_size, float alpha,
@@ -593,9 +596,10 @@ void cuda_factor_recurrence(cudaStream_t stream, const float* factor, const floa
 // Gather and probability-scale sampled feature columns into a dense GPU buffer.
 void cuda_gather_weighted_columns(cudaStream_t stream, const float* source_features,
                                   float* sampled_features, std::size_t row_count,
-                                  std::size_t source_feature_count, const std::size_t* sampled_column_indices,
-                                  const float* sampled_column_scales, std::size_t sampled_feature_count,
-                                  float scale_multiplier);
+                                  std::size_t source_feature_count,
+                                  const std::size_t* sampled_column_indices,
+                                  const float* sampled_column_scales,
+                                  std::size_t sampled_feature_count, float scale_multiplier);
 // Reduce logistic objective and correct-prediction counts across all samples.
 void cuda_accumulate_metrics(cudaStream_t stream, const float* signed_margins, const float* labels,
                              std::size_t sample_count, void* reduction_workspace,

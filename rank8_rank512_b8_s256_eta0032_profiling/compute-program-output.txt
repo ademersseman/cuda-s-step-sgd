@@ -1,0 +1,48 @@
+==WARNING== Note: Running with uncontrolled GPU caches. Profiling results may be inconsistent.
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 2330340 (/global/u1/a/ademers/cuda-s-step-sgd/builds/nsight-rank8-rank512-b8-s256/s_step_sgd)
+==PROF== Profiling "sigmoid_kernel" - 0 (1/20): 0%
+==WARNING== Backing up device memory in system memory. Kernel replay might be slow. Consider using "--replay-mode application" to avoid memory save-and-restore.
+....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 1 (2/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 2 (3/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 3 (4/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 4 (5/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 5 (6/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 6 (7/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 7 (8/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 8 (9/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 9 (10/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 10 (11/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 11 (12/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 12 (13/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 13 (14/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 14 (15/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 15 (16/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 16 (17/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 17 (18/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 18 (19/20): 0%....50%....100% - 18 passes
+==PROF== Profiling "gemvNSP_kernel" - 19 (20/20): 0%....50%....100% - 18 passes
+batch_size: 8, s: 256, iteration_count: 8, training_set: /pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/dataset/train.sstep, gram_mode: leverage, requested_sampled_feature_count: 256, fixed_l: 0, leverage_rank: 256, leverage_rows: 512, learning_rate: 0.032, sketch_seed: 6402, checkpoint_interval: 0
+dataset_samples: 16777216, dataset_features: 1024
+block_iterations: 8
+Leverage Preparation Time: 298.173 ms
+effective_sampled_features: 256
+initial_sampled_features: 64
+sampled_feature_controller: deterministic_residual_correction
+feature_sketch_count: 8
+average_sampled_features: 176
+final_smoothed_correction_ratio: 0.0881693
+controller_updates: 3
+skipped_controller_stats: 0
+sampled_feature_histogram: 64:2 128:2 256:4
+sampled_feature_schedule: 64 64 128 128 256 256 256 256
+correction_ratio_history: 0.579323 0.345023 0.0881693
+Final Objective: 0.91391539
+Final Training Accuracy: 76.525569%
+
+=== Timing ===
+Training Time: 1.20379e+06 ms
+
+==PROF== Disconnected from process 2330340
+==PROF== Report: /pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_compute.ncu-rep

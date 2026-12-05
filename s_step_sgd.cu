@@ -276,41 +276,6 @@ void cuda_gather_weighted_columns(cudaStream_t stream, const float* source_featu
     check_cuda(cudaGetLastError());
 }
 
-// Alternative Thrust permutation-iterator implementation (disabled).
-// Required headers: thrust/execution_policy.h, thrust/iterator/counting_iterator.h,
-// thrust/iterator/permutation_iterator.h, thrust/iterator/transform_iterator.h,
-// thrust/iterator/zip_iterator.h, thrust/transform.h, and thrust/tuple.h.
-//
-// void cuda_gather_weighted_columns_thrust(
-//     cudaStream_t stream, const float* source_features, float* sampled_features,
-//     std::size_t row_count, std::size_t source_feature_count,
-//     const std::size_t* sampled_column_indices, const float* sampled_column_scales,
-//     std::size_t sampled_feature_count, float scale_multiplier) {
-//     const std::size_t entry_count = row_count * sampled_feature_count;
-//     auto output_index = thrust::make_counting_iterator<std::size_t>(0);
-//
-//     // Map B[row, k] to A[row, sampled_column_indices[k]] without storing an index array.
-//     auto source_index = thrust::make_transform_iterator(
-//         output_index, [=] __device__(std::size_t index) {
-//             const std::size_t row = index / sampled_feature_count;
-//             const std::size_t sampled_index = index % sampled_feature_count;
-//             return row * source_feature_count + sampled_column_indices[sampled_index];
-//         });
-//     auto gathered = thrust::make_permutation_iterator(source_features, source_index);
-//     auto input =
-//         thrust::make_zip_iterator(thrust::make_tuple(gathered, output_index));
-//
-//     // Fuse the indexed load and leverage-probability scaling into one generated kernel.
-//     thrust::transform(
-//         thrust::cuda::par.on(stream), input, input + entry_count, sampled_features,
-//         [=] __device__(const auto& value_and_index) {
-//             const float value = thrust::get<0>(value_and_index);
-//             const std::size_t index = thrust::get<1>(value_and_index);
-//             const std::size_t sampled_index = index % sampled_feature_count;
-//             return value * sampled_column_scales[sampled_index] * scale_multiplier;
-//         });
-// }
-
 // Query CUB once for the persistent temporary storage used by metric reductions.
 std::size_t cuda_metric_reduction_workspace_size(std::size_t sample_count) {
     std::size_t workspace_size = 0;

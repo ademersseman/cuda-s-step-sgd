@@ -1,0 +1,15 @@
+Dataset: four 64-block rank-8/rank-512 cycles
+Systems window: one 64-block rank-8/rank-512 cycle
+batch_size=8
+s=256
+samples_per_outer_iteration=2048
+feature_count=1024
+eta=0.032
+sampled_features_max=256
+leverage_rank=256
+leverage_rows=512
+sketch_seed=6402
+residual_scale=0.02
+systems_iterations=2048
+compute_iterations=8
+compute_launch_count=20

@@ -31,6 +31,23 @@ target_link_libraries(s_step_sgd PRIVATE
     CUDA::nvtx3
 )
 
+# Compare sampled recurrence quantities with an unsampled full-Gram reference.
+add_executable(approximation_error_diagnostic
+    tests/approximation_error_diagnostic.cpp
+    dataset_loader.cpp
+    feature_sampling.cu
+    s_step_sgd.cu
+)
+target_include_directories(approximation_error_diagnostic PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(approximation_error_diagnostic PRIVATE
+    CUDA::cudart
+    CUDA::cublas
+    CUDA::curand
+    CUDA::cusolver
+)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(test_fused_gram tests/test_fused_gram.cpp s_step_sgd.cu)

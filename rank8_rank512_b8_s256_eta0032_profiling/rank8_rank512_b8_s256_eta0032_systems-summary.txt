@@ -1,0 +1,118 @@
+Generating SQLite file /pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_systems.sqlite from /pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_systems.nsys-rep
+Processing [/pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_systems.sqlite] with [/opt/nvidia/hpc_sdk/Linux_x86_64/26.5/profilers/13.2/Nsight_Systems/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances   Avg (ns)    Med (ns)   Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
+ --------  ---------------  ---------  ----------  ----------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
+     64.7       1996836977     522495      3821.7      3744.0      2304     20320        616.0  void gemvNSP_kernel<float, float, float, float, (int)1, (int)32, (int)4, (int)1024, (bool)0, cublas…
+     23.9        738906214     391370      1888.0      1888.0      1728      4096         64.1  void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, float, float, float, (bool)0, floa…
+      3.6        112186590       2048     54778.6     56576.0     10880    111744      43744.3  ampere_sgemm_128x64_lower_tn                                                                        
+      2.8         86668532         33   2626319.2   2707557.0      4224   2723204     470770.7  void dgmm_readWrite_alignment_kernel<int, float, (bool)0, (int)6, (int)5, (int)3>(cublasDgmmParams<…
+      1.6         50098118       2048     24462.0     12464.5      9280     66561      21092.3  void gemv2T_kernel_val<int, int, float, float, float, float, (int)128, (int)16, (int)4, (int)4, (bo…
+      1.2         38546339          1  38546339.0  38546339.0  38546339  38546339          0.0  void gemv2T_kernel_val<long, long, float, float, float, float, (int)128, (int)16, (int)2, (int)2, (…
+      0.7         21010851       2048     10259.2     10960.0      8320     13664       1250.1  std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, float, float, float, float, (bool…
+      0.4         12878045       2048      6288.1      8000.0      2880     10464       3021.1  gather_weighted_columns_kernel(const float *, float *, unsigned long, unsigned long, const unsigned…
+      0.3          8764105       2049      4277.3      2240.0      1632     27136       4558.3  sigmoid_kernel(const float *, float *, unsigned long)                                               
+      0.2          7173133       2048      3502.5      3520.0      2592      4672        318.7  void gen_sequenced_Philox<curandStatePhilox4_32_10, float4, int, &curand_uniform_noargs_philox<cura…
+      0.2          6783880       2048      3312.4      3424.0      2368      4192        443.0  <unnamed>::sample_leverage_columns(const float *, const float *, const int *, int, const float *, u…
+      0.2          5415824       2049      2643.2      2656.0      2048      3040        156.5  corrected_sigmoid_and_accumulate_kernel(const float *, const float *, float *, unsigned long, Recur…
+      0.0          1538115          1   1538115.0   1538115.0   1538115   1538115          0.0  void geqr2_smem_domino_fast<float, float, (int)8, (int)1024>(int, int, T1 *, int, T1 *, int *, int …
+      0.0          1162946          1   1162946.0   1162946.0   1162946   1162946          0.0  void geqr2_smem_domino_fast<float, float, (int)8, (int)512>(int, int, T1 *, int, T1 *, int *, int *)
+      0.0           258880          1    258880.0    258880.0    258880    258880          0.0  void cub::_V_300200_SM_750::detail::reduce::DeviceReduceKernel<cub::_V_300200_SM_750::detail::reduc…
+      0.0           166209         21      7914.7      7072.0      5600     26464       4419.1  ampere_sgemm_32x32_sliced1x4_nn                                                                     
+      0.0            61248          4     15312.0     15248.0     15008     15744        341.2  void larft_T_64_batch<float>(int, T1 *, int, long, const T1 *, long)                                
+      0.0            54112          7      7730.3      7104.0      6976      9536       1120.0  ampere_sgemm_32x32_sliced1x4_tn                                                                     
+      0.0            24736          3      8245.3      8256.0      8192      8288         48.9  ampere_sgemm_64x32_sliced1x4_tn                                                                     
+      0.0            24608          1     24608.0     24608.0     24608     24608          0.0  ampere_sgemm_32x128_tn                                                                              
+      0.0            16896          2      8448.0      8448.0      8192      8704        362.0  generate_seed_pseudo(unsigned long long, unsigned long long, curandStatePhilox4_32_10 *)            
+      0.0            14144          1     14144.0     14144.0     14144     14144          0.0  <unnamed>::gather_sampled_rows(const float *, float *, const double *, unsigned long, unsigned long…
+      0.0            10400          4      2600.0      2608.0      2464      2720        123.6  void lacpy_kernel<float, float, (int)5, (int)3>(long, long, const T1 *, long, long, T2 *, long, lon…
+      0.0             9696          6      1616.0      1632.0      1568      1632         26.8  copy_info_kernel(int, int *)                                                                        
+      0.0             9152          1      9152.0      9152.0      9152      9152          0.0  void gen_sequenced_Philox<curandStatePhilox4_32_10, float4, normal_args_st, &curand_normal_scaled4_…
+      0.0             8896          4      2224.0      2208.0      2080      2400        153.5  void batch_eye_kernel<float, (int)5, (int)3>(long, long, T1 *, unsigned long, long long, int)       
+      0.0             8640          1      8640.0      8640.0      8640      8640          0.0  <unnamed>::calculate_leverage_probabilities(const float *, float *, int, int, float)                
+      0.0             4832          1      4832.0      4832.0      4832      4832          0.0  void cub::_V_300200_SM_750::detail::reduce::DeviceReduceSingleTileKernel<cub::_V_300200_SM_750::det…
+      0.0             4512          2      2256.0      2256.0      2080      2432        248.9  void orgqr_step1_kernel<float, (int)5, (int)3>(int, int, int, T1 *, int)                            
+      0.0             3520          1      3520.0      3520.0      3520      3520          0.0  void gen_sequenced_Philox<curandStatePhilox4_32_10, double4, int, &curand_uniform_double_noargs4<cu…
+
+Processing [/pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_systems.sqlite] with [/opt/nvidia/hpc_sdk/Linux_x86_64/26.5/profilers/13.2/Nsight_Systems/host-linux-x64/reports/cuda_api_sum.py]... 
+
+ ** CUDA API Summary (cuda_api_sum):
+
+ Time (%)  Total Time (ns)  Num Calls   Avg (ns)    Med (ns)   Min (ns)   Max (ns)   StdDev (ns)                 Name              
+ --------  ---------------  ---------  -----------  ---------  --------  ----------  ------------  --------------------------------
+     60.8       5376332650         10  537633265.0    19082.0      7585  5368029359  1697229046.2  cudaMemcpy                      
+     21.2       1875850181       2038     920436.8   929051.5     31951     1396984       94593.9  cudaEventSynchronize            
+     10.1        892768985       2048     435922.4   410591.5    396825     1543687      102512.0  cudaGraphLaunch                 
+      2.7        237766830         45    5283707.3     6382.0      2104   201523889    29962806.7  cudaMalloc                      
+      1.8        160326711         16   10020419.4  3687024.5   1065614    45806519    12316470.2  cuLibraryLoadData               
+      1.0         86618227          3   28872742.3     4539.0      4519    86609169    50001212.2  cudaStreamSynchronize           
+      0.8         67184352      13155       5107.1     4428.0      1883     1229862       18027.7  cudaLaunchKernel                
+      0.6         50833960       2046      24845.5     5741.0      5220    38698672      855415.0  cudaMemcpyAsync                 
+      0.4         38511103         94     409692.6     2545.0       220    36355273     3747657.4  cudaFree                        
+      0.1          9269836          2    4634918.0  4634918.0   4367482     4902354      378211.6  cudaGraphInstantiate            
+      0.1          7539982       6343       1188.7     1143.0       772        9729         279.6  cudaEventRecord                 
+      0.1          6344868        382      16609.6     1849.0      1543     5280703      270045.9  cudaMallocAsync                 
+      0.1          5587521        584       9567.7     3747.5      1954     3450764      142652.7  cudaLaunchKernelExC             
+      0.1          4744582       4093       1159.2     1382.0       571        8325         527.0  cudaEventQuery                  
+      0.0          4327120       4096       1056.4     1192.5       642        3988         343.7  cudaStreamWaitEvent             
+      0.0          4300204         20     215010.2     3863.0      2194     4205660      939311.3  cudaDeviceSynchronize           
+      0.0          2813516          2    1406758.0  1406758.0   1288956     1524560      166597.2  cudaGraphExecDestroy            
+      0.0          2653287          2    1326643.5  1326643.5      7154     2646133     1866039.9  cudaHostAlloc                   
+      0.0          2442209      13155        185.6      160.0       110       10280         141.3  cuKernelGetName                 
+      0.0          1241560        382       3250.2     1664.0      1533       53734        6949.1  cudaFreeAsync                   
+      0.0           775434         25      31017.4     3957.0       441      688908      137088.3  cuLibraryGetKernel              
+      0.0           715300          4     178825.0    18405.5       291      678198      333312.0  cudaFreeHost                    
+      0.0           594006          2     297003.0   297003.0    295110      298896        2677.1  cudaGraphDestroy                
+      0.0           392747       1828        214.9      170.0        90       10901         387.2  cuGetProcAddress_v2             
+      0.0           278937       1785        156.3      150.0        80        1553          63.4  cuStreamGetCaptureInfo_v2       
+      0.0            57711          2      28855.5    28855.5     26040       31671        3981.7  cudaStreamEndCapture            
+      0.0            48047         78        616.0      421.0       350        3587         545.5  cudaEventCreateWithFlags        
+      0.0            47643         78        610.8      455.5       260        2605         481.2  cudaEventDestroy                
+      0.0            45779          5       9155.8     5751.0      2495       18106        6548.0  cudaMemsetAsync                 
+      0.0            19678          1      19678.0    19678.0     19678       19678           0.0  cudaMemset                      
+      0.0            15961          2       7980.5     7980.5      6503        9458        2089.5  cudaStreamDestroy               
+      0.0            15129          2       7564.5     7564.5      3557       11572        5667.5  cudaStreamCreateWithFlags       
+      0.0            14047          2       7023.5     7023.5      2615       11432        6234.6  cudaStreamBeginCapture          
+      0.0            12043          6       2007.2     1608.5      1372        4278        1122.9  cuInit                          
+      0.0             5641          5       1128.2      161.0       140        3617        1523.9  cuModuleGetLoadingMode          
+      0.0             1672          3        557.3      460.0       441         771         185.3  cudaGetDriverEntryPointByVersion
+
+Processing [/pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_systems.sqlite] with [/opt/nvidia/hpc_sdk/Linux_x86_64/26.5/profilers/13.2/Nsight_Systems/host-linux-x64/reports/nvtx_gpu_proj_sum.py]... 
+
+ ** NVTX GPU Projection Summary (nvtx_gpu_proj_sum):
+
+                  Range                    Style   Total Proj Time (ns)  Total Range Time (ns)  Range Instances  Proj Avg (ns)  Proj Med (ns)  Proj Min (ns)  Proj Max (ns)  Proj StdDev (ns)  Total GPU Ops  Avg GPU Ops  Avg Range Lvl  Avg Num Child
+ ---------------------------------------  -------  --------------------  ---------------------  ---------------  -------------  -------------  -------------  -------------  ----------------  -------------  -----------  -------------  -------------
+ :training loop                           PushPop            2970050505             2970091411                1   2970050505.0   2970050505.0     2970050505     2970050505               0.0          16381      16381.0            0.0         2049.0
+ :s-step iteration                        PushPop            2961400535             2925164789             2048      1445996.4      1430546.0        1350306       11943541          235410.2          16377          8.0            1.0            5.0
+ :recurrence graph                        PushPop            2806556606              894537036             2048      1370389.0      1369955.0        1326818        1401090           11222.4           2048          1.0            2.0            0.0
+ :prefetch next block                     PushPop             146009244               54646655             2047        71328.4        75296.0          22688         131968           47130.7           8188          4.0            2.0            0.0
+ :form signed features                    PushPop              86701716                6595087                1     86701716.0     86701716.0       86701716       86701716               0.0             33         33.0            0.0            0.0
+ :base margins                            PushPop              50098118               24760940             2048        24462.0        12464.5           9280          66561           21092.3           2048          1.0            2.0            0.0
+ :metrics                                 PushPop              38825123               39082512                1     38825123.0     38825123.0       38825123       38825123               0.0              4          4.0            1.0            0.0
+ :model update                            PushPop              21010851               37460288             2048        10259.2        10960.0           8320          13664            1250.1           2048          1.0            2.0            0.0
+ :capture recurrence graphs               PushPop              16185308               39545106                1     16185308.0     16185308.0       16185308       16185308               0.0            449        449.0            0.0            0.0
+ :controller statistics copy              PushPop               3271689               16177045             2045         1599.8         1600.0           1216           2656             142.2           2045          1.0            2.0            0.0
+ CCCL:cub::DeviceReduce::TransformReduce  PushPop                269984                 130752                1       269984.0       269984.0         269984         269984               0.0              2          2.0            0.0            0.0
+
+Processing [/pscratch/sd/a/ademers/sstep_nsight_b8_s256_61437333/profiles/rank8_rank512_b8_s256_eta0032_systems.sqlite] with [/opt/nvidia/hpc_sdk/Linux_x86_64/26.5/profilers/13.2/Nsight_Systems/host-linux-x64/reports/nvtx_pushpop_sum.py]... 
+
+ ** NVTX Push/Pop Range Summary (nvtx_pushpop_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)                   Range                 
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  -----------  ---------------------------------------
+     33.4       2970091411          1  2970091411.0  2970091411.0  2970091411  2970091411          0.0  :training loop                         
+     32.9       2925164789       2048     1428303.1     1416717.0      464416    11965022     261441.5  :s-step iteration                      
+     21.2       1882836957       2048      919354.0      932278.0         380     1409428     114061.9  :controller poll and update            
+     10.1        894537036       2048      436785.7      411438.5      397727     1548014     102578.1  :recurrence graph                      
+      0.6         54646655       2047       26696.0       25739.0       23956      192752       4585.0  :prefetch next block                   
+      0.4         39545106          1    39545106.0    39545106.0    39545106    39545106          0.0  :capture recurrence graphs             
+      0.4         39082512          1    39082512.0    39082512.0    39082512    39082512          0.0  :metrics                               
+      0.4         37460288       2048       18291.2       12474.0       11573    10975915     242254.6  :model update                          
+      0.3         24760940       2048       12090.3       11743.0       10601       80625       2076.7  :base margins                          
+      0.2         16177045       2045        7910.5        7665.0        7104       27252       1018.7  :controller statistics copy            
+      0.1          6595087          1     6595087.0     6595087.0     6595087     6595087          0.0  :form signed features                  
+      0.0           130752          1      130752.0      130752.0      130752      130752          0.0  CCCL:cub::DeviceReduce::TransformReduce
+
